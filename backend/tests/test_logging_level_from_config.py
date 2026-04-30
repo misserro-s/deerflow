@@ -64,22 +64,26 @@ class TestApplyLoggingLevel:
         assert logging.getLogger("deerflow").level == logging.DEBUG
         assert logging.getLogger("app").level == logging.DEBUG
 
-    def test_sets_handler_levels(self) -> None:
+    def test_lowers_handler_level(self) -> None:
+        handler = logging.StreamHandler()
+        handler.setLevel(logging.WARNING)
+        logging.root.addHandler(handler)
+        apply_logging_level("debug")
+        assert handler.level == logging.DEBUG
+
+    def test_does_not_raise_handler_level(self) -> None:
         handler = logging.StreamHandler()
         handler.setLevel(logging.WARNING)
         logging.root.addHandler(handler)
         apply_logging_level("error")
-        assert handler.level == logging.ERROR
+        assert handler.level == logging.WARNING
 
-    def test_does_not_lower_root_logger_level(self) -> None:
+    def test_does_not_modify_root_logger(self) -> None:
         logging.root.setLevel(logging.WARNING)
         apply_logging_level("debug")
         assert logging.root.level == logging.WARNING
-
-    def test_raises_root_logger_level_if_more_restrictive(self) -> None:
-        logging.root.setLevel(logging.INFO)
         apply_logging_level("error")
-        assert logging.root.level == logging.ERROR
+        assert logging.root.level == logging.WARNING
 
     def test_defaults_to_info(self) -> None:
         apply_logging_level(None)

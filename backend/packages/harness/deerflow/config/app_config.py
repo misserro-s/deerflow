@@ -64,18 +64,17 @@ def apply_logging_level(name: str | None) -> None:
 
     Only the ``deerflow`` and ``app`` logger levels are changed so that
     third-party library verbosity (e.g. uvicorn, sqlalchemy) is not
-    affected. Root handler levels are also updated so that messages from
-    the configured loggers propagate through without being filtered.
-    If the configured level is more restrictive than the root logger's
-    current level, the root level is raised accordingly.
+    affected. Root handler levels are lowered (never raised) so that
+    messages from the configured loggers can propagate through without
+    being filtered, while preserving handler thresholds that may be
+    intentionally restrictive for third-party log output.
     """
     level = logging_level_from_config(name)
     for logger_name in ("deerflow", "app"):
         logging.getLogger(logger_name).setLevel(level)
     for handler in logging.root.handlers:
-        handler.setLevel(level)
-    if level > logging.root.level:
-        logging.root.setLevel(level)
+        if level < handler.level:
+            handler.setLevel(level)
 
 
 class AppConfig(BaseModel):
